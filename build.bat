@@ -48,11 +48,12 @@ if "%N%"=="0" (
 )
 echo 源文件：%N% 个
 
-"%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 ^
+"%CSC%" /nologo /noconfig /target:winexe /platform:anycpu /optimize+ /codepage:65001 ^
     /win32manifest:"%SRC%\app.manifest" /win32icon:"%SRC%\app.ico" ^
+    /resource:"%SRC%\app-ui.ico",app-ui.ico ^
     /out:"%OUT%\LanShareKit.exe" ^
     /r:System.dll /r:System.Core.dll /r:System.Drawing.dll ^
-    /r:System.Windows.Forms.dll /r:System.Management.dll /r:System.Xml.dll ^
+    /r:System.Windows.Forms.dll /r:System.Xml.dll ^
     @"%OUT%\sources.rsp"
 
 if errorlevel 1 (

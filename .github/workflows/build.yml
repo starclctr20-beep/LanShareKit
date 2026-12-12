@@ -42,15 +42,30 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           $srcs = Get-ChildItem src\*.cs | Sort-Object Name | ForEach-Object { $_.FullName }
           $r = @('mscorlib','System','System.Core','System.Drawing',
-                 'System.Windows.Forms','System.Management','System.Xml') |
+                 'System.Windows.Forms','System.Xml') |
                ForEach-Object { "/r:$refs\$_.dll" }
           & $csc /nologo /noconfig /target:winexe /platform:anycpu /optimize+ /codepage:65001 `
                  /nostdlib+ /win32manifest:src\app.manifest /win32icon:src\app.ico `
+                 /resource:src\app-ui.ico,app-ui.ico `
                  /out:dist\LanShareKit.exe @r $srcs
           if ($LASTEXITCODE -ne 0) { throw "csc 编译失败，退出码 $LASTEXITCODE" }
           $len = (Get-Item dist\LanShareKit.exe).Length
           if ($len -lt 100000) { throw "产物异常偏小：$len 字节" }
           Write-Host "OK: dist\LanShareKit.exe $len 字节，源文件 $(($srcs).Count) 个"
+
+      - name: 断言窗口图标资源已嵌入
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $asm = [System.Reflection.Assembly]::LoadFile((Resolve-Path 'dist\LanShareKit.exe').Path)
+          $names = $asm.GetManifestResourceNames()
+          Write-Host ("托管资源: " + ($names -join ', '))
+          if (-not ($names | Where-Object { $_ -ieq 'app-ui.ico' })) {
+            throw '产物里没有 app-ui.ico 托管资源：窗口图标会退回兜底'
+          }
+          $len = (Get-Item 'dist\LanShareKit.exe').Length
+          if ($len -lt 150000) { throw "主程序异常偏小：$len 字节（app-ui.ico 大概率没进）" }
+          Write-Host 'OK: app-ui.ico 可被 Assembly 真实读取'
 
       - uses: actions/upload-artifact@v4
         with:
@@ -75,29 +90,14 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq binutils-mingw-w64-i686 gcc-mingw-w64-i686
 
-      - name: 编译资源对象 lanshare.res.o
-        run: |
-          mkdir -p build
-          i686-w64-mingw32-windres -I src -I launcher --codepage=65001 -O coff \
-            -i launcher/lanshare.rc -o build/lanshare.res.o
-          i686-w64-mingw32-objdump -h build/lanshare.res.o | sed -n '1,12p'
-
-      - name: 编译 launcher.exe（带资源对象，走 mingw gcc）
+      - name: 编译 launcher.exe（脚本自动编资源对象：图标 + 版本信息）
         run: |
           mkdir -p dist
-          RES="$PWD/build/lanshare.res.o" ZIG="$PWD/zig/zig" \
-            bash launcher/build-launcher.sh dist/launcher.exe
+          ZIG="$PWD/zig/zig" bash launcher/build-launcher.sh dist/launcher.exe
           ls -l dist/launcher.exe
 
-      - name: 校验图标资源确实进去了
-        run: |
-          i686-w64-mingw32-objdump -h dist/launcher.exe | tee /tmp/sec.txt
-          grep -q '\.rsrc' /tmp/sec.txt
-          SIZE=$(grep '\.rsrc' /tmp/sec.txt | awk '{print $3}' \
-                 | python3 -c "import sys;print(int(sys.stdin.read().strip(),16))")
-          echo "rsrc section = $SIZE bytes"
-          test "$SIZE" -gt 2000
-          i686-w64-mingw32-objdump -p dist/launcher.exe | sed -n '1,40p'
+      - name: 校验图标/版本/导入表
+        run: python3 tools/verify-exe.py dist/launcher.exe --expect-version 3.4.7.0
 
       - uses: actions/upload-artifact@v4
         with:
@@ -135,6 +135,8 @@ jobs:
             dist/app/LanShareKit.exe \
             "dist/$NAME"
           ls -l dist/*.exe
+          python3 tools/verify-exe.py "dist/$NAME" --expect-version 3.4.7.0 \
+            --expect-main dist/app/LanShareKit.exe
           sha256sum "dist/$NAME" | tee dist/SHA256SUMS.txt
 
       - uses: actions/upload-artifact@v4

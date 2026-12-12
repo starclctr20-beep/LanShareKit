@@ -56,7 +56,7 @@ LanShareKit 把这些检查与修复收进一个程序：
 | 网络位置 | 修正被判成「公用网络」导致共享被自动关闭的情况 | `NetworkList\Profiles` 位置类型 |
 | 新建共享 | 选目录、设共享名与权限（只读 / 读写 / 指定账号），自动配共享权限 + NTFS | `net share`、`icacls` |
 | 网络凭据 | 清空 `net use` 缓存，解决「提示要密码」「凭据错误」 | `net use * /delete` |
-| IP 配置 | 静态 IP / 自动获取切换 | WMI `Win32_NetworkAdapterConfiguration` |
+| IP 配置 | 静态 IP / 自动获取切换 | `netsh interface ipv4`（不依赖 WMI） |
 | 报告 | 体检结果落盘，便于远程指导 | 文本报告 |
 
 三个入口覆盖同一套逻辑：**图形界面**（默认）、**命令行**（批处理/远程维护）、**只读诊断**（无需管理员）。
@@ -78,14 +78,14 @@ LanShareKit 把这些检查与修复收进一个程序：
 ### 1. 下载
 
 从 [Releases](https://github.com/starclctr20-beep/LanShareKit/releases/latest) 下载
-`LanShareKit-<版本>.exe`（约 48 MB），与同目录的 `SHA256SUMS.txt` 核对哈希后使用。
+`LanShareKit-<版本>.exe`（约 48.3 MB），与同目录的 `SHA256SUMS.txt` 核对哈希后使用。
 
 发布版是单文件自举包，内含三段：
 
 | 段 | 大小 | 作用 |
 |---|---|---|
-| 原生引导器 | ≈44 KB | 不依赖 .NET；检查运行时、必要时静默安装、再拉起主程序 |
-| .NET Framework 4.0 官方离线安装包 | ≈48 MB | 目标机缺 4.x 或运行时损坏时本地安装，不联网 |
+| 原生引导器 | ≈53 KB | 不依赖 .NET；检查运行时、必要时静默安装、再拉起主程序 |
+| .NET Framework 4.0 官方离线安装包 | ≈48.2 MB | 目标机缺 4.x 或运行时损坏时本地安装，不联网 |
 | 主程序 | ≈185 KB | 图形界面本体 |
 
 ### 2. 运行
@@ -203,7 +203,9 @@ struct Footer { char magic[8];  // "LSKPK001"
 ├── build.bat                 本机编译脚本（Windows）
 ├── launcher/
 │   ├── Launcher.c            原生引导器（C，无 CRT）
-│   └── build-launcher.sh     zig 交叉编译脚本
+│   ├── lanshare.rc           外壳图标与版本信息（windres）
+│   ├── app-shell.ico         外壳图标，7 帧（小尺寸 DIB + 大尺寸 PNG）
+│   └── build-launcher.sh     zig / mingw 交叉编译脚本
 ├── src/                      主程序（C#，目标 .NET Framework 4.0 / C# 4）
 │   ├── Program.cs            入口与命令行分发
 │   ├── MainForm.cs           主界面
@@ -221,9 +223,12 @@ struct Footer { char magic[8];  // "LSKPK001"
 │   ├── Ui.cs                 自绘控件
 │   ├── Power.cs              快速启动 / 电源计划修正
 │   ├── AppInfo.cs            版本号与路径约定
+│   ├── app.ico               程序图标，PNG 帧（给 csc /win32icon）
+│   ├── app-ui.ico            窗口图标，DIB 帧（作为托管资源嵌入）
 │   └── app.manifest          兼容性声明与权限声明
 ├── tools/
 │   ├── pack-single-exe.py    单文件拼接与校验
+│   ├── verify-exe.py         产物校验：图标/版本/导入表/FOOTER
 │   └── build-linux.ps1       本地 CI 模拟脚本
 └── .github/workflows/build.yml
 ```

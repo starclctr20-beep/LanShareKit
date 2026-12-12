@@ -25,10 +25,26 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="${1:-$HERE/../dist/launcher.exe}"
 RES="${RES:-}"
 GCC="${GCC:-i686-w64-mingw32-gcc}"
+WINDRES="${WINDRES:-i686-w64-mingw32-windres}"
 
 if [ -n "$RES" ] && [ ! -f "$RES" ]; then
     echo "找不到资源对象：$RES"
     exit 1
+fi
+
+# 没给 RES 时自己编一份：否则照着文档直接跑这一行，出来的外壳没有图标资源，
+# Explorer 里又变回一张白纸（3.4.5 修过的问题会绕一圈回来）。
+if [ -z "$RES" ] && [ -f "$HERE/lanshare.rc" ]; then
+    if command -v "$WINDRES" >/dev/null 2>&1; then
+        mkdir -p "$HERE/../build"
+        "$WINDRES" -I "$HERE" --codepage=65001 -O coff \
+            -i "$HERE/lanshare.rc" -o "$HERE/../build/lanshare.res.o"
+        RES="$HERE/../build/lanshare.res.o"
+        echo "自动生成资源对象：$RES"
+    else
+        echo "警告：找不到 $WINDRES，外壳将不含图标与版本信息。" >&2
+        echo "      装 gcc-mingw-w64-i686 / binutils-mingw-w64-i686 后可自动补上。" >&2
+    fi
 fi
 
 # ---- 有资源对象：走 mingw gcc（ld 对 safeseh 只警告不报错）----

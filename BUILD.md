@@ -14,7 +14,7 @@
 | `package` | ubuntu-latest | 下载微软官方 `dotNetFx40_Full_x86_x64.exe`，用 `tools/pack-single-exe.py` 拼成单文件，回读校验 MD5，算 SHA256 |
 
 - 每次 push / PR：三个 job 都跑，产物在 Actions 页面 "Artifacts" 里下载（`single-exe`）。
-- 打 tag（`v3.4.4` 这种）：自动建 Release 并挂上 `LanShareKit-v3.4.4.exe` + `SHA256SUMS.txt`。
+- 打 tag（`v3.4.7` 这种）：自动建 Release 并挂上 `LanShareKit-v3.4.7.exe` + `SHA256SUMS.txt`。
 - 手动跑：Actions → build → Run workflow。
 
 **为什么锁 4.0 而不是 4.8**：Win7 裸机只有 4.0 安装包能离线装（48 MB），4.8 装不上；
@@ -35,6 +35,10 @@ build.bat
 
 ```bash
 # 1) 引导器（Linux/macOS 上交叉编译，见 launcher/build-launcher.sh）
+#    脚本会自动调 windres 把 launcher/lanshare.rc 编成资源对象再链接；
+#    需要 gcc-mingw-w64-i686 + binutils-mingw-w64-i686：
+#      sudo apt install gcc-mingw-w64-i686 binutils-mingw-w64-i686
+#    没有 windres 时脚本会明确警告，并产出一个不含图标/版本信息的外壳。
 ZIG=/path/to/zig bash launcher/build-launcher.sh dist/launcher.exe
 
 # 2) 拿微软官方的 4.0 离线安装包（约 48 MB）
@@ -47,6 +51,11 @@ python3 tools/pack-single-exe.py dist/launcher.exe \
 ```
 
 脚本会按引导器的逻辑反向读一遍，确认两段能完整还原（MD5 对得上）才写盘。
+打包后建议再跑一次产物校验（图标数量、版本串、导入表、FOOTER 指向）：
+
+```bash
+python3 tools/verify-exe.py dist/LanShareKit.exe --expect-version 3.4.7.0
+```
 
 ## 四、构建环境依赖（供应链）
 

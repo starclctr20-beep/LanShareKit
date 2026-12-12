@@ -3,20 +3,26 @@
 // 所以外壳必须单独嵌一份，否则资源管理器里就是一张白纸。
 //
 // 编译（Linux/macOS）：
-//   i686-w64-mingw32-windres -I src -I launcher --codepage=65001 -O coff \
+//   i686-w64-mingw32-windres -I launcher --codepage=65001 -O coff \
 //       -i launcher/lanshare.rc -o build/lanshare.res.o
 //
 // 图标组 ID 用 1：Explorer 取「最小的 ID」作主图标，别用大的。
-
+//
+// 图标文件 app-shell.ico 共 7 帧：16/32/48 用 BMP/DIB 帧（小尺寸保真），
+// 24/64/128/256 用 PNG 压缩帧（256 的 DIB 要 270 KB，换成 PNG 只要 10 KB）。
+// windres 对两种帧都是原样拷贝，不做解码；PNG 帧 Vista 以后的 shell 都认。
+// 反例见 3.4.6：整个 ico 都用 DIB，外壳从 43 KB 涨到 305 KB，纯属浪费。
+// 注意：里层 .NET 的 app-ui.ico 必须是 DIB（System.Drawing.Icon 不认 PNG 帧），
+// 那是另一件事，别把两个文件的规则搞反。
 #include <winresrc.h>
 
 LANGUAGE LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED
 
-1 ICON "app.ico"
+1 ICON "app-shell.ico"
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 3,4,5,0
- PRODUCTVERSION 3,4,5,0
+ FILEVERSION 3,4,7,0
+ PRODUCTVERSION 3,4,7,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS 0x40004L
@@ -29,12 +35,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "LanShareKit"
             VALUE "FileDescription", "LanShareKit 局域网共享修复工具"
-            VALUE "FileVersion", "3.4.5.0"
+            VALUE "FileVersion", "3.4.7.0"
             VALUE "InternalName", "LanShareKit"
             VALUE "LegalCopyright", "MIT License"
-            VALUE "OriginalFilename", "LanShareKit-v3.4.5.exe"
+            VALUE "OriginalFilename", "LanShareKit-v3.4.7.exe"
             VALUE "ProductName", "LanShareKit"
-            VALUE "ProductVersion", "3.4.5.0"
+            VALUE "ProductVersion", "3.4.7.0"
         END
     END
     BLOCK "VarFileInfo"

@@ -1,5 +1,49 @@
 ﻿# 更新日志
 
+## 3.4.7（2026-12-12）— 构建闸门：图标体积、自建路径与产物校验
+
+3.4.6 的方向是对的（补 `app-ui.ico` 托管资源、对齐版本、清 WMI 残留），但留了三个坑，本版收尾。
+
+- **外壳图标瘦身**：3.4.6 的 `launcher/app-shell.ico` 是 4 帧全 DIB，其中 256×256 未压缩独占
+  270,376 字节，外壳从 43 KB 涨到约 305 KB，单文件也多背 262 KB。改成 7 帧混合——
+  16/32/48 用 DIB（小尺寸保真）、24/64/128/256 用 PNG——文件 285,478 → 33,898 字节，
+  外壳回到约 53 KB；
+- **纠正一条错误结论**：3.4.6 的 rc 注释称「windres 对 PNG 帧支持不稳」，与 3.4.5 实测矛盾——
+  3.4.5 就是用全 PNG 帧的 `src/app.ico` 编的外壳，产物 `.rsrc` = 24,000 字节、`RT_ICON ×7`、
+  `RT_GROUP_ICON` ID 1，全部正确。真正必须用 DIB 的是里层 .NET 的 `app-ui.ico`
+  （`System.Drawing.Icon` 不认 PNG 帧），两个文件的规则别搞反；
+- **自建路径不再丢图标**：`BUILD.md` 里的 `bash launcher/build-launcher.sh` 原来没传 `RES`，
+  脚本静默走 zig 无资源路径，照文档编出来的外壳是白纸。现在 `RES` 为空时脚本自动调 windres
+  编资源对象；没有 windres 则**明确警告**并给出安装命令，不再静默降级；
+- **CI 校验从「看起来对」改成「读得出来」**：新增 `tools/verify-exe.py`（仅标准库），解析 PE
+  资源树断言 `RT_ICON ≥ 3`、`RT_GROUP_ICON` 存在、`RT_VERSION` 存在、版本串匹配、导入表不含
+  `msvcrt/ucrtbase/vcruntime/api-ms-win-crt`；打包后额外核对 FOOTER 里的主程序 MD5。
+  主程序的 `app-ui.ico` 断言改为 `Assembly.LoadFile` + `GetManifestResourceNames` 真读资源，
+  不再用 ASCII 包含判据；
+- `build.bat` 补 `/noconfig`：本机 `csc.rsp` 会重复导入 `System.*`，触发 CS1703；
+- 删掉从未被任何脚本调用的 `tools/inject-icon.py`（它无条件改写资源目录，误用会顶掉 `app.manifest`）；
+- README / BUILD.md 同步体积与命令（引导器 ≈53 KB、单文件 ≈48.3 MB）。
+
+界面、诊断项、修复行为与 3.4.6 完全相同。
+
+## 3.4.6（2026-12-12）— 构建链补齐：窗口图标资源与 WMI 残留
+
+3.4.5 的三段式打包能跑，但三条构建路径（`build.bat`、`tools/build-linux.ps1`、CI）都漏了同一件事：
+`app-ui.ico` 没有作为**托管资源**嵌进主程序。`LoadAppIcon()` 的第一优选就是读它，漏掉之后
+窗口与任务栏图标只能落到第三兜底 `ExtractAssociatedIcon`，在部分机器上会退回系统默认三色方块
+—— 也就是 3.4.2 修过的那个问题，从另一条路又回来了。
+
+- 三处构建脚本都加上 `/resource:…\app-ui.ico,app-ui.ico`；CI 的 `app` 作业新增一步断言：
+  产物里必须能读到 `app-ui.ico` 字样，否则作业直接失败；
+- 三处一并删掉 `System.Management` 引用（3.3.6 起 WMI 已全部移除，这条引用纯属遗留）；
+- `launcher/lanshare.rc` 改用 `launcher/app-shell.ico`（16/32/48/256，**BMP/DIB 帧**）。
+  原来指向 `src/app.ico`，那是给 `csc /win32icon` 用的 PNG 压缩帧版本，windres 拆帧不稳；
+- README 的「IP 配置」一行由 WMI `Win32_NetworkAdapterConfiguration` 更正为
+  `netsh interface ipv4`（实现早已改，文档没跟）；
+- 版本号 3.4.5 → 3.4.6；`app.manifest` 里滞后的 3.4.4.0 一并对齐。
+
+界面、诊断项、修复行为与 3.4.5 完全相同，本版只有构建与文档变更。
+
 ## 3.4.5（2026-12-12）— 外壳图标与版本信息
 
 3.4.4 的单文件 exe 在资源管理器里显示成一张白纸（默认程序图标）。原因是外壳是 zig 编译的
