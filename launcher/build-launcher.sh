@@ -10,7 +10,10 @@
 #   2. -nostdlib 会把头文件路径一起去掉，必须手动 -isystem 补两个目录。
 #   3. 没有 CRT 就得自己提供入口 WinMainCRTStartup，并补一个 _tls_index 符号。
 #   4. -Wl,--subsystem,windows —— 否则出来是控制台程序，会弹黑框。
-#   5. 图标：外壳是 Explorer 里显示的那个文件，必须自己嵌图标资源（见 lanshare.rc），
+#   5. /safeseh:no —— 目标机是 32 位，lld-link 默认要求所有输入对象带 SEH 表，
+#      windres 产出的资源对象不带，会报 "not compatible with SEH"。资源对象没有代码，
+#      关掉 safeseh 不影响安全性。
+#   6. 图标：外壳是 Explorer 里显示的那个文件，必须自己嵌图标资源（见 lanshare.rc），
 #      用 RES=<windres 产出的 .o> 传进来；不传就不带图标（能跑，但看着是白纸）。
 set -euo pipefail
 
@@ -41,6 +44,7 @@ fi
     -Wl,--entry,WinMainCRTStartup \
     -Wl,--dynamicbase \
     -Wl,--nxcompat \
+    -Wl,/safeseh:no \
     -o "$OUT" \
     "$HERE/Launcher.c" \
     "${EXTRA[@]}" \
