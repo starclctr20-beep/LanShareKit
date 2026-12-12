@@ -1,0 +1,9 @@
+dist/
+obj/
+bin/
+*.user
+*.suo
+.DS_Store
+refasm/
+*.nupkg
+*.zip
