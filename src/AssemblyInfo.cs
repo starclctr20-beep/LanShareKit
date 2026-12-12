@@ -5,5 +5,5 @@
 [assembly: AssemblyProduct("LanShareKit")]
 [assembly: AssemblyCompany("LanShareKit")]
 [assembly: AssemblyCopyright("MIT License")]
-[assembly: AssemblyVersion("3.4.4.0")]
-[assembly: AssemblyFileVersion("3.4.4.0")]
+[assembly: AssemblyVersion("3.4.5.0")]
+[assembly: AssemblyFileVersion("3.4.5.0")]

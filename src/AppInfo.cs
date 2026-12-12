@@ -7,7 +7,7 @@ namespace LanShareKit
     public static class AppInfo
     {
         public const string Product = "LanShareKit";
-        public const string Version = "3.4.4";
+        public const string Version = "3.4.5";
         public const string Title = "局域网共享助手";
         public const string ExeName = "LanShareKit.exe";
         public const string MutexName = "Global\\LanShareKit.SingleInstance";

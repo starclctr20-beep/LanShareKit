@@ -1,0 +1,44 @@
+// 引导器（单文件外壳）的图标与版本信息。
+// 里层主程序自己嵌了 app.ico；而用户双击的是外壳，Explorer 显示的是外壳的图标资源，
+// 所以外壳必须单独嵌一份，否则资源管理器里就是一张白纸。
+//
+// 编译（Linux/macOS）：
+//   i686-w64-mingw32-windres -I src -I launcher --codepage=65001 -O coff \
+//       -i launcher/lanshare.rc -o build/lanshare.res.o
+//
+// 图标组 ID 用 1：Explorer 取「最小的 ID」作主图标，别用大的。
+
+#include <winresrc.h>
+
+LANGUAGE LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED
+
+1 ICON "app.ico"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 3,4,5,0
+ PRODUCTVERSION 3,4,5,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "080404b0"
+        BEGIN
+            VALUE "CompanyName", "LanShareKit"
+            VALUE "FileDescription", "LanShareKit 局域网共享修复工具"
+            VALUE "FileVersion", "3.4.5.0"
+            VALUE "InternalName", "LanShareKit"
+            VALUE "LegalCopyright", "MIT License"
+            VALUE "OriginalFilename", "LanShareKit-v3.4.5.exe"
+            VALUE "ProductName", "LanShareKit"
+            VALUE "ProductVersion", "3.4.5.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x804, 1200
+    END
+END

@@ -70,11 +70,34 @@ jobs:
           tar -xJf zig.tar.xz
           ln -sfn "$PWD/zig-linux-x86_64-0.13.0" "$PWD/zig"
 
+      - name: 装 windres（给外壳嵌图标/版本信息）
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-mingw-w64-i686
+
+      - name: 编译资源对象 lanshare.res.o
+        run: |
+          mkdir -p build
+          i686-w64-mingw32-windres -I src -I launcher --codepage=65001 -O coff \
+            -i launcher/lanshare.rc -o build/lanshare.res.o
+          i686-w64-mingw32-objdump -h build/lanshare.res.o | sed -n '1,12p'
+
       - name: 编译 launcher.exe
         run: |
           mkdir -p dist
-          ZIG="$PWD/zig/zig" bash launcher/build-launcher.sh dist/launcher.exe
+          ZIG="$PWD/zig/zig" RES="$PWD/build/lanshare.res.o" \
+            bash launcher/build-launcher.sh dist/launcher.exe
           ls -l dist/launcher.exe
+
+      - name: 校验图标资源确实进去了
+        run: |
+          i686-w64-mingw32-objdump -h dist/launcher.exe | tee /tmp/sec.txt
+          grep -q '\.rsrc' /tmp/sec.txt
+          SIZE=$(grep '\.rsrc' /tmp/sec.txt | awk '{print $3}' \
+                 | python3 -c "import sys;print(int(sys.stdin.read().strip(),16))")
+          echo "rsrc section = $SIZE bytes"
+          test "$SIZE" -gt 2000
+          i686-w64-mingw32-objdump -p dist/launcher.exe | sed -n '1,40p'
 
       - uses: actions/upload-artifact@v4
         with:

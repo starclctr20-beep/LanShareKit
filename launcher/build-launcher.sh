@@ -10,12 +10,20 @@
 #   2. -nostdlib 会把头文件路径一起去掉，必须手动 -isystem 补两个目录。
 #   3. 没有 CRT 就得自己提供入口 WinMainCRTStartup，并补一个 _tls_index 符号。
 #   4. -Wl,--subsystem,windows —— 否则出来是控制台程序，会弹黑框。
+#   5. 图标：外壳是 Explorer 里显示的那个文件，必须自己嵌图标资源（见 lanshare.rc），
+#      用 RES=<windres 产出的 .o> 传进来；不传就不带图标（能跑，但看着是白纸）。
 set -euo pipefail
 
 ZIG="${ZIG:-/tmp/zig-linux-x86_64-0.13.0/zig}"
 ZIG_ROOT="$(cd "$(dirname "$ZIG")" && pwd)"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="${1:-$HERE/../dist/launcher.exe}"
+RES="${RES:-}"
+EXTRA=()
+if [ -n "$RES" ]; then
+    if [ ! -f "$RES" ]; then echo "找不到资源对象：$RES"; exit 1; fi
+    EXTRA=("$RES")
+fi
 
 if [ ! -x "$ZIG" ]; then
     echo "找不到 zig：$ZIG"
@@ -35,6 +43,7 @@ fi
     -Wl,--nxcompat \
     -o "$OUT" \
     "$HERE/Launcher.c" \
+    "${EXTRA[@]}" \
     -lkernel32 -luser32 -lgdi32 -lshell32 -ladvapi32
 
 echo "OK -> $OUT ($(stat -c %s "$OUT") 字节)"
