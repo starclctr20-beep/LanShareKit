@@ -85,8 +85,17 @@ jobs:
       - name: 编译 launcher.exe
         run: |
           mkdir -p dist
-          ZIG="$PWD/zig/zig" RES="$PWD/build/lanshare.res.o" \
-            bash launcher/build-launcher.sh dist/launcher.exe
+          # windres 的资源对象不含 SEH 表，x86 链接器默认会拒绝；逐个试惯用写法。
+          for f in "" "-Wl,-safeseh:no" "-Wl,--no-safeseh" "-Wl,--no-seh" "-Wl,--disable-safeseh"; do
+            echo "--- 尝试 EXTRA_LD=[$f]"
+            if EXTRA_LD="$f" ZIG="$PWD/zig/zig" RES="$PWD/build/lanshare.res.o" \
+                 bash launcher/build-launcher.sh dist/launcher.exe; then
+              echo "LINK_OK flag=[$f]"
+              echo "$f" > build/ldflag.txt
+              break
+            fi
+          done
+          test -f dist/launcher.exe
           ls -l dist/launcher.exe
 
       - name: 校验图标资源确实进去了

@@ -22,6 +22,7 @@ ZIG_ROOT="$(cd "$(dirname "$ZIG")" && pwd)"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="${1:-$HERE/../dist/launcher.exe}"
 RES="${RES:-}"
+EXTRA_LD="${EXTRA_LD:-}"   # 额外链接参数（safeseh 之类的探测用）
 EXTRA=()
 if [ -n "$RES" ]; then
     if [ ! -f "$RES" ]; then echo "找不到资源对象：$RES"; exit 1; fi
@@ -44,7 +45,7 @@ fi
     -Wl,--entry,WinMainCRTStartup \
     -Wl,--dynamicbase \
     -Wl,--nxcompat \
-    -Wl,/safeseh:no \
+    ${EXTRA_LD} \
     -o "$OUT" \
     "$HERE/Launcher.c" \
     "${EXTRA[@]}" \
