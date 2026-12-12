@@ -44,7 +44,7 @@ jobs:
           $r = @('mscorlib','System','System.Core','System.Drawing',
                  'System.Windows.Forms','System.Management','System.Xml') |
                ForEach-Object { "/r:$refs\$_.dll" }
-          & $csc /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 `
+          & $csc /nologo /noconfig /target:winexe /platform:anycpu /optimize+ /codepage:65001 `
                  /nostdlib+ /win32manifest:src\app.manifest /win32icon:src\app.ico `
                  /out:dist\LanShareKit.exe @r $srcs
           if ($LASTEXITCODE -ne 0) { throw "csc 编译失败，退出码 $LASTEXITCODE" }
@@ -72,6 +72,7 @@ jobs:
 
       - name: 编译 launcher.exe
         run: |
+          mkdir -p dist
           ZIG="$PWD/zig/zig" bash launcher/build-launcher.sh dist/launcher.exe
           ls -l dist/launcher.exe
 
