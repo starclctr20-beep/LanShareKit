@@ -73,7 +73,7 @@ jobs:
       - name: 装 windres（给外壳嵌图标/版本信息）
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq binutils-mingw-w64-i686
+          sudo apt-get install -y -qq binutils-mingw-w64-i686 gcc-mingw-w64-i686
 
       - name: 编译资源对象 lanshare.res.o
         run: |
