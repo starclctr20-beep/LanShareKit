@@ -12,7 +12,9 @@
 #   2. -nostdlib 会把头文件路径一起去掉，zig 必须手动 -isystem 补两个目录。
 #   3. 没有 CRT 就得自己提供入口 WinMainCRTStartup，并补一个 _tls_index 符号。
 #   4. -Wl,--subsystem,windows —— 否则出来是控制台程序，会弹黑框。
-#   5. 图标：外壳是 Explorer 里显示的那个文件，必须自己嵌图标资源（见 lanshare.rc）。
+#   5. -lgcc —— gcc 生成的 64 位除法（__udivmoddi4）和大栈帧探针（__chkstk_ms）
+#      在 libgcc 里；-nostdlib 连它也不链，得显式补上（静态库，不引入 CRT DLL）。
+#   6. 图标：外壳是 Explorer 里显示的那个文件，必须自己嵌图标资源（见 lanshare.rc）。
 #      资源对象由 windres 产出，不含 SEH 表；zig 的链接器内置 /safeseh 且**不接受**
 #      任何 -Wl 形式的关闭参数（-safeseh:no / --no-safeseh / --no-seh 全部报
 #      "unsupported linker arg"），所以带资源对象时改用 mingw 的 gcc/ld。
@@ -42,7 +44,7 @@ if [ -n "$RES" ]; then
         -Wl,--nxcompat \
         -o "$OUT" \
         "$HERE/Launcher.c" "$RES" \
-        -lkernel32 -luser32 -lgdi32 -lshell32 -ladvapi32
+        -lkernel32 -luser32 -lgdi32 -lshell32 -ladvapi32 -lgcc
     echo "OK(gcc) -> $OUT ($(stat -c %s "$OUT") 字节)"
     exit 0
 fi
